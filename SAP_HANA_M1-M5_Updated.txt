@@ -1,0 +1,1589 @@
+SAP HANA | M1 to M5 | Exam revision | 18 tasks
+
+Use Find on your phone. Type # and a tag below without a space. Try M3T3
+for the views or PAL for the last SQL call.
+
+M1  Workbench and tables
+M1T1  Run the demo dashboard
+M1T2  Table structure and rows
+M1T3  Trace a projection
+M1T4  Create the three tables and check counts
+COUNTS Verify all three row counts
+DEMO  Optional local load if the agent is down
+
+M2  Graph Viewer
+M2T1  Filter suppliers
+M2T2  Rubber to tyre
+M2T3  Touring Seat Kit
+M2T4  China disruption
+
+M3  OData, MVC and calculation views
+M3T1  Products service and OData Explorer
+M3T2  Hello World button, all three files
+M3T3  Customer, product and sales models
+CUBE  Jump to the sales cube
+FIX   Blank preview, duplicate rows, Run disabled
+M3T4  Cube service and browser queries
+
+M4  Customer segmentation and forecasting
+M4T1  Table function by order activity
+REVENUE  Alternative function by EUR revenue
+M4T2  Build, activate and test the year view
+M4T3  Task 15 from the Word handout, full SQL
+PAL   Jump to the final procedure call
+
+M5  Data provisioning
+M5PLAN  Which steps to do for each question
+M5T1  Remote source and virtual tables
+M5T2  Three flowgraphs, every field mapping
+M5T3  Geocoding and GPS results
+AGENT What to do if the connection fails
+LOCALFLOW  Local flowgraphs if approved
+LOCALGPS   Local geocoding if approved
+PAGES Optional page references
+
+FIRST MINUTE
+
+In a private copy replace XXX with your student digits. Keep the
+capitalization of quoted table names. Search for the task tag with #.
+Copy only the code for the chosen method. Never run this entire file.
+For each task, show the object, the important settings and the result.
+With 3 hours for 5 questions, aim for 32 minutes each and keep 20
+minutes to verify outputs and handle setup problems.
+
+1. Sign in at your lab's Fiori Launchpad.
+   Catalog = database tables, contents and SQL.
+   Editor = files, apps, views and flowgraphs.
+   Graph Viewer = all four M2 tasks.
+
+2. To run SQL, open Curriculum 1 > SAP HANA Catalog. Click the blue SQL
+   icon. Paste one statement, select it through the semicolon and click
+   the green Run triangle. Read the grid and the newest message at the
+   bottom. Try this first.
+
+SELECT CURRENT_SCHEMA FROM DUMMY;
+
+3. Replace XXX everywhere with your assigned digits, including any
+   leading zero. Your schema should be GBI_XXX. In Editor, work under
+   Content > gbi-student-XXX. Leave gbi-demo, GBI_DEMO, sap and sapucc
+   unchanged. You can read shared objects when a task uses them.
+
+4. This guide uses the names of the tables that actually held data in
+   your practice run.
+   CUSTOMER_ATTR_XXX
+   product_attr_XXX
+   sales_attr_XXX
+
+   A fresh handout may say PRODUCT_ATTR_XXX and SALES_XXX instead. Use
+   the exact names in Catalog, including case. If starting fresh, follow
+   the names in the question and make the same substitutions in every
+   query and model. Quoted names are case-sensitive.
+
+5. Copy only the code for the step you need. SQL goes in Catalog, file
+   contents in Editor, URL suffixes in the browser. Expressions go in
+   the specified field without a semicolon. Keep straight quotes when
+   copying.
+
+6. Starting fresh? Create M1T4 tables and use M5T1 and M5T2 to load the
+   CSVs. Check the counts before M3T3. If the tables already have data,
+   check them first. M4 forecasting uses a separate demo view.
+
+If you have five minutes, remember this
+
+M1  Definition shows fields. Content shows rows.
+M2  Supplier, path, incoming, pattern.
+M3  Two dimensions first. Four SUM measures.
+M4  Segmentation > function result, selected year and activated view.
+    Forecast > 60 months, 7 settings, 12 future months.
+M5  Virtual source, physical sink, verify Run.
+
+
+#M1T1  Run the demo dashboard
+
+Show the Web-based Development Workbench and run its sample application.
+
+1. Fiori > Curriculum 2 > SAP HANA Editor. Expand Content > gbi-demo >
+   UI5App.
+2. Open index.html. Check the path above it and click the green Run
+   triangle. Allow the lab tab to open.
+3. Show the GBI dashboard with profit and revenue by city. If you see a
+   Hello World button, you opened your M3 app.
+4. Back in Editor, open .xsaccess beside index.html. HTML defines the
+   page. The access file controls application access. Switch tabs,
+   double-click a tab to hide or restore the tree, and use Close Others
+   if asked. Save personal work first. Leave the demo unchanged.
+
+
+#M1T2  Show a table's structure and rows
+
+Display the demo customer table. What type and size is COUNTRY?
+
+1. Curriculum 1 > Catalog > GBI_DEMO > Tables.
+2. Right-click GBI_DEMO_CUSTOMER > Open Definition. Read Type above the
+   grid. Under Columns find COUNTRY. The sample is COLUMN storage and
+   COUNTRY is NVARCHAR(2).
+3. Right-click the same table > Open Content. Point out a customer
+   number, name and city. Clear any grid filter. For the exact row count
+   in SQL Console, run this.
+
+SELECT COUNT(*) FROM "GBI_DEMO"."GBI_DEMO_CUSTOMER";
+
+One result row can still show a count of 42. Read the cell.
+
+
+#M1T3  Trace a projection
+
+Find the source of the demo product view. Which price did it leave out?
+
+1. Curriculum 1 > Editor > Content > gbi-demo > WebIDE. Open
+   GBI_DEMO_PROD_DIM_CV.calculationview.
+2. Click Projection below Semantics > Mapping. Expand the left input. It
+   is GBI_DEMO.GBI_DEMO_PRODUCT.
+3. Trace PRODUCT from left to right. The other outputs are PRODUCT_NAME,
+   PRODUCT_CATEGORY, DIVISION, COLOR, PRODUCT_GROUP and INTERNAL_PRICE.
+4. Show PRICE on the left only. The projection keeps seven fields.
+   Semantics > Columns shows the final fields. If you see data rows,
+   switch back to the design tab.
+
+
+#M1T4  Create customer, product and sales tables
+
+Create and load two master tables and one sales transaction table.
+Explain the keys.
+
+A. Create in Editor
+
+Check CURRENT_SCHEMA first. Right-click your own student package > New >
+File. Make each file separately. Paste the matching definition, save,
+then check activation in the bottom log. Skip files that already exist
+and have the right definition. These are .hdbtable files, so do not run
+them as SQL.
+
+File 1   CUSTOMER_ATTR_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "CUSTOMER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "CUSTOMER_NAME";
+   sqlType = NVARCHAR; length = 20; },
+  {name = "CITY";
+   sqlType = NVARCHAR; length = 35; },
+  {name = "VALID_TO";
+   sqlType = DATE; },
+  {name = "VALID_FROM";
+   sqlType = DATE; },
+  {name = "SALES_ORGANIZATION";
+   sqlType = NVARCHAR; length = 4; },
+  {name = "COUNTRY";
+   sqlType = NVARCHAR; length = 2; }
+];
+table.primaryKey.pkcolumns =
+  ["CUSTOMER_NUMBER", "VALID_TO"];
+
+Seven columns. The same customer may have multiple validity periods.
+CUSTOMER_NUMBER and VALID_TO together identify a version.
+
+File 2   product_attr_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "PRODUCT";
+   sqlType = NVARCHAR; length = 8; },
+  {name = "PRODUCT_NAME";
+   sqlType = NVARCHAR; length = 40; },
+  {name = "PRODUCT_CATEGORY";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "DIVISION";
+   sqlType = NVARCHAR; length = 2; },
+  {name = "INTERNAL_PRICE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "PRICE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "COLOR";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "PRODUCT_GROUP";
+   sqlType = NVARCHAR; length = 20; }
+];
+table.primaryKey.pkcolumns =
+  ["PRODUCT"];
+
+Eight columns. PRODUCT identifies one product.
+
+File 3   sales_attr_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "YEAR";
+   sqlType = INTEGER; },
+  {name = "MONTH";
+   sqlType = INTEGER; },
+  {name = "DAY";
+   sqlType = INTEGER; },
+  {name = "CUSTOMER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "ORDER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "ORDER_ITEM";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "PRODUCT";
+   sqlType = NVARCHAR; length = 8; },
+  {name = "SALES_QUANTITY";
+   sqlType = INTEGER; },
+  {name = "UNIT_OF_MEASURE";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "REVENUE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "CURRENCY";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "DISCOUNT";
+   sqlType = DECIMAL; precision = 17; scale = 2; }
+];
+table.primaryKey.pkcolumns =
+  ["ORDER_NUMBER", "ORDER_ITEM"];
+
+Twelve columns. ORDER_NUMBER identifies the order and ORDER_ITEM
+identifies a line within it. Keep DAY here.
+
+B. Verify in Catalog
+
+Refresh GBI_XXX > Tables. Look for the package prefix gbi-student-XXX::
+before each table. Open Definition to check the keys. Open Content to
+see rows. Creating a table leaves it empty until data is loaded.
+
+#COUNTS  SQL for the three physical tables
+
+SELECT 'Customer' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+UNION ALL
+SELECT 'Product' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+UNION ALL
+SELECT 'Sales' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX";
+
+C. Load only if needed
+
+For CSV loading, follow M5T1 and M5T2. Then rerun the count query above.
+Show a customer with dates, a product with prices and a sales line with
+quantity. Your practice demo copy had 42 customer versions, 105 products
+and 48,384 sales lines. Different datasets may have different counts.
+
+
+#DEMO  Optional local copy for M1 and M3
+
+Only use this route if permitted. A local copy can supply data to
+calculation views while the agent is unavailable. It does not
+demonstrate a CSV flowgraph run.
+
+Check COUNTS first. Skip populated targets. Each statement below only
+fills an empty table. A partial load also makes that table nonempty, so
+investigate it before retrying. Run each needed INSERT separately in
+your own SQL Console.
+
+Customer. Notice the source uses SALES_ORGANISATION with S and the
+target uses SALES_ORGANIZATION with Z.
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+("CUSTOMER_NUMBER", "CUSTOMER_NAME", "CITY", "VALID_TO",
+ "VALID_FROM", "SALES_ORGANIZATION", "COUNTRY")
+SELECT "CUSTOMER_NUMBER", "CUSTOMER_NAME", "CITY", "VALID_TO",
+ "VALID_FROM", "SALES_ORGANISATION", "COUNTRY"
+FROM "GBI_DEMO"."GBI_DEMO_CUSTOMER"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+);
+
+Product
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+("PRODUCT", "PRODUCT_NAME", "PRODUCT_CATEGORY", "DIVISION",
+ "INTERNAL_PRICE", "PRICE", "COLOR", "PRODUCT_GROUP")
+SELECT "PRODUCT", "PRODUCT_NAME", "PRODUCT_CATEGORY", "DIVISION",
+ "INTERNAL_PRICE", "PRICE", "COLOR", "PRODUCT_GROUP"
+FROM "GBI_DEMO"."GBI_DEMO_PRODUCT"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+);
+
+Sales
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+("YEAR", "MONTH", "DAY", "CUSTOMER_NUMBER",
+ "ORDER_NUMBER", "ORDER_ITEM", "PRODUCT", "SALES_QUANTITY",
+ "UNIT_OF_MEASURE", "REVENUE", "CURRENCY", "DISCOUNT")
+SELECT "YEAR", "MONTH", "DAY", "CUSTOMER_NUMBER",
+ "ORDER_NUMBER", "ORDER_ITEM", "PRODUCT", "SALES_QUANTITY",
+ "UNIT_OF_MEASURE", "REVENUE", "CURRENCY", "DISCOUNT"
+FROM "GBI_DEMO"."GBI_DEMO_SALES"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+);
+
+Run COUNTS again. If you see the expected data, stop loading. A blank
+cube with a populated sales table is a reason to inspect the projection.
+
+
+#M2T1  Filter suppliers
+
+For every M2 question, open Fiori > Curriculum 6 > Graph Viewer >
+GBI_GRAPH.GBI_GRAPH_DEMO. Remove old filters and click Apply Filter.
+Clear Color removes old highlights. Reopen the graph if needed.
+
+Explore the graph and display suppliers.
+
+1. In Graph Taxonomy click COUNTRY. Hover over a pie slice to see its
+   value and close the chart.
+2. Click Visualize Graph > Toggle Vertices Key. Select a circle to see a
+   vertex's attributes. Select a line to see the relationship, called an
+   edge. Try zoom and Center Graph.
+3. Right panel > Filter > Add Filter Condition. Choose TYPE, =,
+   Supplier. Click OK, then Apply Filter.
+4. Show a remaining vertex with TYPE = Supplier. Remove the filter and
+   apply again before the next task.
+
+
+#M2T2  Shortest path from rubber to tyre
+
+Find the shortest production route between two known points.
+
+1. Open the clean graph > Visualize Graph.
+2. Graph Interaction > Single Source Shortest Path.
+3. Start Vertex = RBR00 (two zeros).
+   Target Vertex = TYRE1000 (spelled TYRE).
+   Leave Weight Column unchanged.
+4. Click Execute > Result. Read the ordered keys and click a row to
+   highlight it. For unweighted distance, count edges. Four vertices in
+   a simple path give three edges.
+5. Show the start, highlighted route and target. Click Clear Color. If
+   there is no path, check old filters and direction.
+
+
+#M2T3  Touring Seat Kit components
+
+Find everything that goes into a Touring Seat Kit.
+
+1. Visualize Graph > Graph Interaction > Neighborhood Search.
+2. Start Vertex = TRSK1000. Choose Incoming because the inputs feed the
+   kit. Keep the exercise depth of 1000. Depth 1 would stop at direct
+   inputs.
+3. Execute > Result. Select a component to locate it on the graph. Show
+   its distance. A direct component is one edge away. A material feeding
+   that component can be farther away.
+
+One starting kit and many inputs means neighborhood search. Two known
+endpoints means shortest path.
+
+
+#M2T4  Disruption in China
+
+A volcano interrupts supply. Find affected connected pairs using pattern
+matching.
+
+1. Open the graph without filters. Click Pattern Editor at the upper
+   right. Keep the two connected vertices.
+2. Click V1 > TYPE (VARCHAR) = Supplier > Add (+).
+3. Click V2 > COUNTRY (VARCHAR) = China > Add (+).
+4. Check Operations. There should be two rows, one on each vertex. Click
+   Execute > Result.
+5. Highlight one pair and read the IDs. Example pairs from the exercise
+   were IRON1000 to SS1000, BX2000 to RF1000 and VULK1000 to BTW1000.
+   Report the pairs actually displayed.
+
+If it fails, check that the second condition is on V2 and that you
+pressed Add twice.
+
+
+#M3T1  Expose and read the product table
+
+Create and consume an OData service for GBI_DEMO_PRODUCT. Show a
+specific product or return JSON.
+
+1. Curriculum 2 > Editor > Content. Right-click gbi-student-XXX > New >
+   Package > UI5App.
+2. Right-click UI5App > Create Application > Empty application (with
+   XSAccess and XSApp) > Create. Keep .xsapp and .xsaccess. If the
+   assigned application already exists, reuse it.
+3. Right-click UI5App > New > Package > models. Right-click models > New
+   > File > GBI.xsodata. Preserve folder case if yours is MODELS.
+4. In a fresh GBI.xsodata paste this. For an existing service, keep the
+   other endpoints and add the Products line once inside the braces.
+
+service {
+  "GBI_DEMO"."GBI_DEMO_PRODUCT" as "Products";
+}
+
+5. Save and check activation. Right-click GBI.xsodata > Open OData
+   Explorer > Products. Explorer lets you view data returned by the
+   service. Show an actual product ID and name.
+6. Alternatively select GBI.xsodata > Run. The browser address ending in
+   GBI.xsodata is the service root. It lists the collections. For each
+   test, return to that address and append one line below.
+
+See field names, types and keys
+/$metadata
+
+Get product records
+/Products
+
+Read one product
+/Products('BOTL1000')
+
+Skip ten records and return five
+/Products?$top=5&$skip=10
+
+Return JSON
+/Products?$format=json
+
+XML at the service root is normal. To see rows, open Products. For a
+404, use Run again and check uppercase/lowercase in the path. For an
+activation error, check quotes, braces, permissions and the semicolon
+after Products.
+
+
+#M3T2  SAPUI5 MVC Hello World
+
+Build an MVC app. On pressing Hello World, change the button text to
+Clicked!
+
+1. Editor > Content > gbi-student-XXX > New > Package > MVCHelloWorld.
+2. Right-click this new package > Create Application > Empty application
+   (with XSAccess and XSApp). Keep both generated files.
+3. Create index.html at the app root if it doesn't already exist. Create
+   a package called content inside MVCHelloWorld. Use lowercase content.
+4. In content, choose New > File twice. Create Main.view.xml and
+   Main.controller.js with capital M. Fill and save all three files
+   below.
+
+File 1   MVCHelloWorld/index.html
+Loads SAPUI5 and places the XML view at uiArea.
+
+<!DOCTYPE html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <title>MVC Hello World</title>
+  <script id="sap-ui-bootstrap"
+    src="/sap/ui5/1/resources/sap-ui-core.js"
+    data-sap-ui-theme="sap_bluecrystal"
+    data-sap-ui-libs="sap.m"></script>
+  <script>
+    sap.ui.localResources("content");
+    sap.ui.view({
+      id: "idmain1",
+      viewName: "content.Main",
+      type: sap.ui.core.mvc.ViewType.XML
+    }).placeAt("uiArea");
+  </script>
+</head>
+<body class="sapUiBody">
+  <div id="uiArea"></div>
+</body>
+</html>
+
+File 2   content/Main.view.xml
+Defines what the user sees and names the click handler.
+
+<mvc:View controllerName="content.Main"
+  xmlns:mvc="sap.ui.core.mvc" xmlns="sap.m">
+  <Button id="mybutton" text="Hello World"
+    press="changeText"/>
+</mvc:View>
+
+File 3   content/Main.controller.js
+Gets the button that fired the event and changes its text.
+
+sap.ui.controller("content.Main", {
+  changeText: function (oEvent) {
+    var myButton = oEvent.getSource();
+    myButton.setText("Clicked!");
+  }
+});
+
+5. Select your app's index.html in Editor and click Run. Show Hello
+   World, press it and show Clicked! Refresh to reset.
+
+Blank page? Check your lab's SAPUI5 core script path against the Empty
+UI5 frame snippet. Keep one bootstrap. Match uiArea to placeAt.
+View missing? Match content.Main and the file names.
+No action? XML press and the JavaScript function must both say
+changeText.
+
+Viva. Model supplies data, View displays controls, Controller responds
+to events. The button works without a separate data model.
+
+
+#M3T3  Customer, product and sales calculation views
+
+Build two dimensions and a sales cube. Add text descriptions and net
+revenue.
+
+Start with the SQL under COUNTS. You need rows in all three tables for a
+meaningful preview. Open Curriculum 1 > Editor > Content >
+gbi-student-XXX. Right-click the package > New > Calculation View.
+Choose Graphical when offered.
+
+Four actions you keep repeating
+
+- To add a table or view, click the green + on a node. Search by object
+  name. Confirm the schema in the results.
+- To connect two nodes on the canvas, drag the top connector of the
+  lower box to the bottom connector of the upper box.
+- To join fields, select the join node > Join Definition. Drag a field
+  on one input to its matching field on the other input. Click the line
+  to set its properties.
+- To keep fields, select the node > Mapping. Expand the source, select
+  fields and use Add to Output or drag them to the right. Check the
+  output list. Repeat on each higher node.
+
+A. CUSTOMER DIMENSION
+
+1. Create CUSTOMER_DIM_CV_XXX. Label Customer XXX. Category Dimension.
+   Keep the original top Projection connected to Semantics.
+2. Use Create Projection on the toolbar. Place Projection_1 below the
+   original Projection. Click its + and add CUSTOMER_ATTR_XXX from
+   GBI_XXX.
+3. Projection_1 > Mapping. Output these six fields.
+
+CUSTOMER_NUMBER
+CUSTOMER_NAME
+CITY
+VALID_TO
+SALES_ORGANIZATION
+COUNTRY
+
+Leave VALID_FROM out. Under Projection_1 > Filter Expression enter this
+course expression in the column engine.
+
+"VALID_TO" = 99991231
+
+This keeps the open-ended version. Removing a column alone leaves old
+rows in the data.
+
+4. Place Join_1 above Projection_1 and connect them. Click + on Join_1
+   and add GBI_DEMO_COUNTRY from GBI_DEMO.
+5. Join Definition > drag COUNTRY to COUNTRY. Click the line. Choose
+   Text Join. Language Column = LANGU from the lookup table.
+6. Join_1 > Mapping. Pass the six left fields. Add SHORT_TEXT from the
+   right. Select that output and change its Name in Properties to
+   SHORT_TEXT_COUNTRY. Count seven outputs.
+7. Place Join_2 above Join_1. Connect Join_1 to Join_2. Add
+   GBI_DEMO_SALESORG from GBI_DEMO. Join SALES_ORGANIZATION to the
+   corresponding sales organization code. Watch for the S/Z spelling
+   difference. Select Text Join and the right LANGU again.
+8. Join_2 > Mapping. Keep everything from Join_1 except VALID_TO. Add
+   the new SHORT_TEXT and rename it SHORT_TEXT_SALESORG. You still have
+   seven outputs.
+9. Connect Join_2 to the original Projection. Map all seven there. Read
+   the canvas from bottom to top.
+
+Projection_1 > Join_1 > Join_2
+> Projection > Semantics
+
+10. Semantics > Columns. Tick Key for CUSTOMER_NUMBER. Set these Label
+   Column values.
+
+COUNTRY uses SHORT_TEXT_COUNTRY.
+SALES_ORGANIZATION uses SHORT_TEXT_SALESORG.
+
+Tick Hidden on the two text fields. Save, wait for successful activation
+and preview the view. Missing descriptions? Check the lookup codes,
+language field and available translations.
+
+11. SQL check. You want zero rows from this query because it only
+   reports duplicate IDs.
+
+SELECT "CUSTOMER_NUMBER", COUNT(*) AS "N"
+FROM "_SYS_BIC"."gbi-student-XXX/CUSTOMER_DIM_CV_XXX"
+GROUP BY "CUSTOMER_NUMBER" HAVING COUNT(*) > 1;
+
+If customer 6000 appears twice, inspect the dates.
+
+SELECT "CUSTOMER_NUMBER", "VALID_FROM", "VALID_TO",
+       "SALES_ORGANIZATION"
+FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+WHERE "CUSTOMER_NUMBER" = '6000';
+
+Return to the validity filter. A key checkbox alone cannot remove old
+records.
+
+B. PRODUCT DIMENSION
+
+1. New Calculation View > PRODUCT_DIM_CV_XXX. Label Products XXX.
+   Category Dimension.
+2. Click + on the existing Projection. Choose your populated
+   product_attr_XXX. Map these seven fields.
+
+PRODUCT
+PRODUCT_NAME
+PRODUCT_CATEGORY
+DIVISION
+COLOR
+PRODUCT_GROUP
+INTERNAL_PRICE
+
+Leave out PRICE. In Semantics > Columns keep attributes and tick Key on
+PRODUCT. Save, activate and preview. The practice data had 105 products.
+
+3. SQL duplicate check. A clean result is empty.
+
+SELECT "PRODUCT", COUNT(*) AS "N"
+FROM "_SYS_BIC"."gbi-student-XXX/PRODUCT_DIM_CV_XXX"
+GROUP BY "PRODUCT" HAVING COUNT(*) > 1;
+
+
+#CUBE  C. SALES CUBE
+
+1. New Calculation View > SALES_CUBE_CV_XXX. Label Sales XXX. Category
+   CUBE. Tick With Star Join. Confirm Star Join is below Semantics.
+2. Create a projection below Star Join. In Projection_1 add the
+   populated sales_attr_XXX under GBI_XXX. Check the actual source under
+   Mapping. A different SALES table can be empty.
+3. Map all fields except DAY. That leaves 11. Keep CUSTOMER_NUMBER and
+   PRODUCT here.
+4. Projection_1 > Calculated Columns > +. Replace the default Name with
+   NET_REVENUE. Type DECIMAL, length 17, scale 2. In Value enter this.
+
+"REVENUE" - "DISCOUNT"
+
+Check 76.13 minus 2.28 gives 73.85. You now have 12 outputs including
+the calculation.
+
+5. Connect Projection_1 to Star Join. Use the Star Join + twice to add
+   your activated CUSTOMER_DIM_CV_XXX and PRODUCT_DIM_CV_XXX.
+6. Star Join > Join Definition. Draw two lines. Both start in
+   Projection_1.
+
+CUSTOMER_NUMBER to the customer view's CUSTOMER_NUMBER.
+PRODUCT to the product view's PRODUCT.
+
+Click each line and choose Referential as in the exercise. The two
+dimensions do not join directly to each other.
+
+7. Star Join > Mapping. Pass the other ten sales outputs. If duplicate
+   private outputs CUSTOMER_NUMBER_1 and PRODUCT_1 appear, remove only
+   those duplicates here. Keep both fields in Projection_1 for the
+   joins. The dimensions provide the shared customer and product fields.
+8. Semantics > Columns > Private. Use the Type dropdown. The ten fields
+   should be split like this.
+
+Six attributes, with no SUM
+YEAR, MONTH, ORDER_NUMBER, ORDER_ITEM,
+UNIT_OF_MEASURE, CURRENCY
+
+Four measures, each with SUM
+SALES_QUANTITY, REVENUE, DISCOUNT, NET_REVENUE
+
+YEAR and MONTH are numbers used to group records. Change them to
+attributes if SAP guessed measures.
+
+9. Save. Check the newest activation message. Select the calculation
+   view tab > Run / Data Preview. Show customer, product, revenue and
+   net revenue. A 1000-row preview may just be the display limit.
+
+SQL preview if needed
+
+SELECT TOP 10 *
+FROM "_SYS_BIC"."gbi-student-XXX/SALES_CUBE_CV_XXX";
+
+
+#FIX  When the cube looks wrong
+
+Blank preview. Check the physical counts first. If sales has rows, open
+Projection_1 > Mapping. Select the wrong source > Replace Data Source.
+Search sales_attr_XXX, check schema GBI_XXX and review the mapped
+columns. Finish, save and reopen the preview. Check filters and joins if
+still empty.
+
+Run disabled. Return to the model tab and check the latest activation
+result. An older red error may refer to another view. Try the SQL
+preview above.
+
+No measure defined. Check the four SUM fields under Semantics > Private.
+
+Too many rows. An earlier join gave 64,168 matches from 48,384 sales
+lines. One sale can be repeated by several matching customer versions.
+Recheck both duplicate queries and the validity filter.
+
+Compare totals by currency, first on sales and then on the cube. Run
+separately.
+
+SELECT "CURRENCY", SUM("REVENUE") AS "TOTAL"
+FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+GROUP BY "CURRENCY" ORDER BY "CURRENCY";
+
+SELECT "CURRENCY", SUM("REVENUE") AS "TOTAL"
+FROM "_SYS_BIC"."gbi-student-XXX/SALES_CUBE_CV_XXX"
+GROUP BY "CURRENCY" ORDER BY "CURRENCY";
+
+Compare EUR to EUR and USD to USD. Investigate a difference before
+reporting totals. Check for missing keys as well as duplicates.
+
+
+#M3T4  OData for a calculation view
+
+Expose sales through OData. Return five customers sorted by revenue or
+filter orders by year.
+
+1. Use the app setup in M3T1. Open UI5App > models > GBI.xsodata. Keep a
+   copy of existing work. Choose ONE service below. For an existing
+   service add only missing endpoints inside the same braces.
+
+If the existing service already shows Products, Customers and Sales,
+open Sales and request /Sales?$top=5 to check actual rows. The XML
+list alone confirms only that the entity sets are published. Keep
+existing read-only restrictions. Here is the read-only version from
+your earlier setup for a question asking for those three endpoints.
+
+service {
+  "GBI_DEMO"."GBI_DEMO_PRODUCT" as "Products"
+    create forbidden update forbidden delete forbidden;
+  "GBI_DEMO"."GBI_DEMO_CUSTOMER" as "Customers"
+    create forbidden update forbidden delete forbidden;
+  "gbi-demo.WebIDE::GBI_DEMO_SALES_CUBE_CV" as "Sales"
+    keys generate local "ID"
+    create forbidden update forbidden delete forbidden;
+}
+
+For a question requiring aggregation, use the matching version below.
+
+A. Basic handout service for the demo cube
+
+service {
+  "GBI_DEMO"."GBI_DEMO_PRODUCT" as "Products";
+  "GBI_DEMO"."GBI_DEMO_CUSTOMER" as "Customers";
+  "gbi-demo.WebIDE::GBI_DEMO_SALES_CUBE_CV" as "Sales"
+    keys generate local "ID"
+    aggregates always;
+}
+
+B. Extended demo service if you need SalesOrders
+
+service {
+  "GBI_DEMO"."GBI_DEMO_PRODUCT" as "Products";
+  "GBI_DEMO"."GBI_DEMO_CUSTOMER" as "Customers";
+  "gbi-demo.WebIDE::GBI_DEMO_SALES_CUBE_CV" as "Sales"
+    keys generate local "ID"
+    aggregates always;
+  "gbi-demo.WebIDE::GBI_DEMO_SALES_CUBE_CV" as "SalesOrders"
+    with ("MONTH", "YEAR", "CITY", "NET_REVENUE", "REVENUE")
+    keys generate local "ID"
+    aggregates always (SUM of "NET_REVENUE", SUM of "REVENUE");
+}
+
+C. Use this separate version only if asked for your own activated cube
+from M3T3
+
+service {
+  "gbi-student-XXX::SALES_CUBE_CV_XXX" as "Sales"
+    keys generate local "ID"
+    aggregates always;
+}
+
+2. Save, check activation, right-click GBI.xsodata > Open OData Explorer
+   > Sales. Show a generated ID, customer and revenue. Run the service
+   and use one suffix at a time after GBI.xsodata.
+
+Five sales rows
+
+/Sales?$top=5
+
+Top five customer names by revenue in the demo
+
+/Sales?$select=CUSTOMER_NAME,REVENUE&$orderby=REVENUE%20desc&$top=5
+
+Year 2007 on SalesOrders, version B only
+
+/SalesOrders?$filter=YEAR%20eq%202007
+
+3. If a property is unknown, inspect /$metadata. Keep %20 for spaces in
+   the browser. Check the exact active view name, key clause and
+   semicolons. Validate the aggregate variants on your server. Use
+   comparable currencies for any business conclusions.
+
+Viva. The generated local ID identifies returned rows. The aggregates
+always clause groups measures by the attributes requested. In .xsodata,
+a view reference uses package::view. In SQL the activated view uses
+"_SYS_BIC"."package/view".
+
+
+#M4T1  Customer segmentation using a table function
+
+If the question gives SQL, use its source, parameters, names and rules.
+Check whether you are given a SELECT, a CREATE FUNCTION block or an
+existing function name. A SELECT displays rows. CREATE FUNCTION defines
+a reusable query. Test it with SELECT after creation. If the question
+also asks for a calculation view, continue to M4T2.
+
+The forecasting handout does not specify segmentation thresholds.
+Both examples below are practice SQL, unverified on the lab server.
+Choose ONE matching the question. Neither needs a desktop app.
+If asked for ABC analysis, clustering or a different method, follow
+the stated algorithm. These sample cutoffs do not implement those.
+
+A. Order frequency
+Group customers by year and order activity.
+
+Practice rule. One distinct order means Single. At least two means
+Repeat. Three line items on one order still count as one order. Use the
+rule stated in your question if it differs.
+
+1. In Catalog > SQL Console check the schema. Use the populated sales
+   table from M1.
+
+SELECT CURRENT_SCHEMA FROM DUMMY;
+
+2. Find a year with data.
+
+SELECT "YEAR", COUNT(*) AS "LINES"
+FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+GROUP BY "YEAR" ORDER BY "YEAR";
+
+3. Check GBI_XXX > Functions first. If the name is unused, execute the
+   whole block from CREATE through END; together. If it exists, inspect
+   it first or choose a fresh practice name consistently.
+
+CREATE FUNCTION "GBI_XXX"."TF_SEG_PRACTICE_XXX" ()
+RETURNS TABLE (
+  "SALES_YEAR" INTEGER, "CUSTOMER_NUMBER" NVARCHAR(10),
+  "ORDERS" BIGINT, "SEGMENT" NVARCHAR(12)
+)
+LANGUAGE SQLSCRIPT SQL SECURITY INVOKER READS SQL DATA AS
+BEGIN
+  RETURN
+    SELECT "YEAR" AS "SALES_YEAR", "CUSTOMER_NUMBER",
+      COUNT(DISTINCT "ORDER_NUMBER") AS "ORDERS",
+      CAST(CASE WHEN COUNT(DISTINCT "ORDER_NUMBER") >= 2
+                THEN 'Repeat' ELSE 'Single' END
+           AS NVARCHAR(12)) AS "SEGMENT"
+    FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+    GROUP BY "YEAR", "CUSTOMER_NUMBER";
+END;
+
+4. Refresh Functions. Test separately, changing 2011 if needed.
+
+SELECT * FROM "GBI_XXX"."TF_SEG_PRACTICE_XXX"()
+WHERE "SALES_YEAR" = 2011
+ORDER BY "CUSTOMER_NUMBER";
+
+Show one customer and explain why the segment follows from distinct
+order numbers.
+
+
+#REVENUE  B. Revenue-based customer segmentation
+
+Do the schema and year checks in M4T1. Use a fresh function name.
+This example totals EUR transactions only. It excludes USD, without
+converting it. If the question provides revenue already converted to
+EUR, sum that column instead and follow its currency instructions.
+Sample thresholds only. High starts at 100000 and Medium at 50000.
+Run the entire CREATE FUNCTION through END; in one selection.
+
+CREATE FUNCTION "GBI_XXX"."TF_SEG_XXX" ()
+RETURNS TABLE (
+  "SALES_YEAR" INTEGER, "CUSTOMER_NUMBER" NVARCHAR(10),
+  "REVENUE" DECIMAL(20,2), "SEGMENT" NVARCHAR(10)
+)
+LANGUAGE SQLSCRIPT SQL SECURITY INVOKER READS SQL DATA AS
+BEGIN
+  RETURN
+    SELECT "YEAR" AS "SALES_YEAR", "CUSTOMER_NUMBER",
+      CAST(SUM("REVENUE") AS DECIMAL(20,2)) AS "REVENUE",
+      CAST(CASE
+        WHEN SUM("REVENUE") >= 100000 THEN 'High'
+        WHEN SUM("REVENUE") >= 50000 THEN 'Medium'
+        ELSE 'Low'
+      END AS NVARCHAR(10)) AS "SEGMENT"
+    FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+    WHERE "CURRENCY" = 'EUR'
+    GROUP BY "YEAR", "CUSTOMER_NUMBER";
+END;
+
+Run this separately. Choose a year with EUR sales.
+
+SELECT * FROM "GBI_XXX"."TF_SEG_XXX"()
+WHERE "SALES_YEAR" = 2011 ORDER BY "REVENUE" DESC;
+
+Verify one customer by comparing the amount with this independent sum.
+
+SELECT "CUSTOMER_NUMBER", SUM("REVENUE") AS "TOTAL_EUR"
+FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+WHERE "YEAR" = 2011 AND "CURRENCY" = 'EUR'
+GROUP BY "CUSTOMER_NUMBER" ORDER BY "TOTAL_EUR" DESC;
+
+If the supplied function takes one integer year, substitute its real
+name for TF_GIVEN_XXX below. Only use this form for that signature.
+
+SELECT * FROM "GBI_XXX"."TF_GIVEN_XXX"(2011);
+
+
+#M4T2  Activate a calculation view for one year
+
+The steps use A. For B, use TF_SEG_XXX and REVENUE wherever A uses
+TF_SEG_PRACTICE_XXX and ORDERS. Use the corresponding test query.
+For a supplied function, use the actual fields it returns.
+
+Use a table function in a calculation view to show segments for one
+year.
+
+1. Run this SELECT for the example function from M4T1. Leave the result
+   open.
+
+SELECT * FROM "GBI_XXX"."TF_SEG_PRACTICE_XXX"()
+WHERE "SALES_YEAR" = 2011
+ORDER BY "CUSTOMER_NUMBER";
+
+2. Editor > student package > New > Calculation View >
+   CV_SEG_PRACTICE_XXX > Dimension.
+3. Projection > + > search TF_SEG_PRACTICE_XXX. Pick the function in
+   your schema if your editor supports it. Map SALES_YEAR,
+   CUSTOMER_NUMBER, ORDERS and SEGMENT.
+4. For a fixed year, use Projection > Filter Expression. Match the year
+   used in the test.
+
+"SALES_YEAR" = 2011
+
+5. For a prompted year instead, go to Semantics > Parameters/Variables.
+   Create integer input IP_YEAR. In the projection expression editor
+   select SALES_YEAR, equals, then IP_YEAR from the parameter list. If
+   the instructor's function itself takes an argument, bind the
+   parameter in input mapping.
+6. In Semantics keep the fields as attributes. Identify the row by year
+   and customer. Mark keys only if the combination is unique.
+7. Click the calculation view tab in Editor. Click Save (disk icon).
+   If Activate appears separately, choose it. Check the newest log for
+   successful activation of this exact file. Fix the first error if
+   activation fails. Recheck data source, mappings and filter types.
+8. Select the activated view and choose Data Preview or Run. Enter the
+   year if prompted. Show the year, customer, amount or count and the
+   segment. Compare one customer and the year with the SQL test.
+9. For the fixed-year version with no input parameters, you can also
+   verify the activated view from Catalog > SQL Console.
+
+SELECT TOP 20 *
+FROM "_SYS_BIC"."gbi-student-XXX/CV_SEG_PRACTICE_XXX"
+ORDER BY "CUSTOMER_NUMBER";
+
+If the function already filters by a year argument and returns no year
+column, bind IP_YEAR to that argument and omit the extra year filter.
+
+If the function is absent, check the schema, grants and editor support.
+A successful SELECT only proves the function works.
+
+
+#M4T3  Forecast sales revenue for next year
+
+Task 15 in the Word handout. Use this for a 12-month forecast.
+Everything here runs in SQL Console. No desktop prediction software is
+needed.
+
+Fiori > Curriculum 1 > SAP HANA Catalog > blue SQL icon. Select one
+statement through its semicolon and click the green Run triangle.
+
+Fresh start? Follow 01 to 16.
+Already ran it? Use 01, 06 and 15. If the 60 months and seven settings
+are correct, jump to 16. Repeating the INSERTs will duplicate data. If
+only some settings are missing, insert only the missing ones.
+
+Memory aid
+P1 = history, one row for each month.
+P2 = parameters, seven settings.
+P3 = output returned by the question mark.
+PAL = Predictive Analysis Library.
+Three 0.1 values, two 12s, two 1s.
+
+01  Confirm your own schema
+
+SELECT CURRENT_SCHEMA FROM DUMMY;
+
+02  Inspect the procedure's signature
+
+SELECT SCHEMA_NAME, PROCEDURE_NAME, PARAMETER_NAME, POSITION,
+       DATA_TYPE_NAME, PARAMETER_TYPE, TABLE_TYPE_SCHEMA, TABLE_TYPE_NAME
+FROM SYS.PROCEDURE_PARAMETERS
+WHERE SCHEMA_NAME = '_SYS_AFL'
+  AND PROCEDURE_NAME = 'GBI_211_PAS3_1_TRIPLESMOOTH'
+ORDER BY POSITION;
+
+03  Inspect the input and output column types
+
+SELECT PARAMETER_NAME, PARAMETER_POSITION, COLUMN_NAME,
+       POSITION AS COLUMN_POSITION, DATA_TYPE_NAME, LENGTH, SCALE
+FROM SYS.PROCEDURE_PARAMETER_COLUMNS
+WHERE SCHEMA_NAME = '_SYS_AFL'
+  AND PROCEDURE_NAME = 'GBI_211_PAS3_1_TRIPLESMOOTH'
+ORDER BY PARAMETER_POSITION, POSITION;
+
+The two checks above are for explaining the procedure. If the handout
+asks you to inspect it, show these results.
+
+04  Create P1 only if missing
+
+CREATE COLUMN TABLE SALES_REVENUE_TS_PAL (
+    "__ID__" INTEGER,
+    "REVENUE_EUR" DOUBLE
+);
+
+Two underscores on EACH side of ID.
+
+05  Fill P1 once, only when empty
+
+INSERT INTO SALES_REVENUE_TS_PAL
+SELECT ROW_NUMBER() OVER (ORDER BY "YEAR", "MONTH"),
+       SUM("REVENUE_EUR")
+FROM "_SYS_BIC"."gbi-demo/GBI_DEMO_REVENUE_FORECAST_AV"
+GROUP BY "YEAR", "MONTH";
+
+The data comes from the shared revenue view. GROUP BY gives one total
+per month. ROW_NUMBER puts those totals in time order. Use your current
+schema for the destination. Leave the faculty schema from the handout
+out of this INSERT.
+
+06  Check P1
+
+SELECT * FROM SALES_REVENUE_TS_PAL ORDER BY "__ID__";
+
+Expect IDs 1 to 60 once each in the sample. If IDs repeat, stop and
+inspect the input.
+
+07  Create P2 only if missing
+
+CREATE COLUMN TABLE TS_PARAM (
+    "Name" VARCHAR(50), "intArgs" INTEGER,
+    "doubleArgs" DOUBLE, "strArgs" VARCHAR(100)
+);
+
+08 to 10  Level, trend, seasonality
+The three decimal values go in doubleArgs.
+
+INSERT INTO TS_PARAM VALUES
+('ALPHA',NULL,0.1,NULL);
+INSERT INTO TS_PARAM VALUES
+('BETA',NULL,0.1,NULL);
+INSERT INTO TS_PARAM VALUES
+('GAMMA',NULL,0.1,NULL);
+
+11 and 12  Months per cycle and months to predict
+These integers go in intArgs.
+
+INSERT INTO TS_PARAM VALUES
+('CYCLE',12,NULL,NULL);
+INSERT INTO TS_PARAM VALUES
+('FORECAST_NUM',12,NULL,NULL);
+
+13 and 14  Seasonal and initialization settings
+
+INSERT INTO TS_PARAM VALUES
+('SEASONAL',1,NULL,NULL);
+INSERT INTO TS_PARAM VALUES
+('INITIAL_METHOD',1,NULL,NULL);
+
+15  Check P2
+
+SELECT * FROM TS_PARAM;
+
+Expect seven rows and seven different names. Check the NULL positions.
+
+#PAL  16  Run the forecast
+
+CALL "_SYS_AFL"."GBI_211_PAS3_1_TRIPLESMOOTH"(
+    SALES_REVENUE_TS_PAL,
+    TS_PARAM,
+    ?
+);
+
+Use TS_PARAM because that is what you created. The last example in the
+Word handout switches to a different table name. Keep the question mark
+exactly as shown.
+
+Show TIME and Forecasted_Revenue. Your practice run returned 72 rows.
+The first 60 correspond to the history. Scroll to 61 through 72 for the
+next 12 months. With January 2007 as period 1, the forecast covers
+January to December 2012.
+
+If the procedure fails, compare the column order and types with 03. Ask
+the lab staff if the procedure or execution permission is missing.
+
+
+#M5PLAN  Start with the wording of the question
+
+"Configure a remote source" > M5T1. Show connection and listed files.
+"Create virtual tables" > M5T1. Show each requested CSV preview.
+"Load customer data" > verify the virtual customer table, then M5T2 A
+and D. Show the mapping, completed run and physical customer rows.
+"Load all three" > M5T1 inputs, M5T2 A through D. Run each graph.
+"Geocode valid customers" > M5T3. You can start from the readable
+customer CSV directly. The product and sales loads are independent.
+"Show execution" > open the monitor, refresh and find the latest run.
+A saved graph or a created task alone does not prove rows were loaded.
+
+If you used DEMO for M1 or M3, check COUNTS before loading anything.
+Keep those populated tables intact. Use separate approved empty sinks.
+If the agent is unavailable, see AGENT. Local exercises require approval
+and cannot establish that a remote CSV read succeeded.
+
+
+#M5T1  Remote source and virtual tables
+
+Configure Smart Data Access for the three CSVs.
+
+A remote source is the connection. A virtual table points to a remote
+file. A physical table stores local rows. The CSVs already exist on
+the lab server. Creating the connection does not create the files.
+
+Existing setup shortcut
+Look for RemoteSourceXXX or remote_source_XXX under Remote Sources.
+Expand the source and browse its files. If your virtual tables already
+exist, go straight to GBI_XXX > Tables > Open Content on each one.
+Check one real record. Use these exact virtual table names in the
+graphs. Do not create another source just because the spelling differs.
+Your earlier agent was dpagenth07. Check its current status in the lab.
+If credentials are required and missing, ask staff for the assigned
+token or a configured source. Do not paste credentials into notes.
+
+1. Curriculum 1 > SAP HANA Catalog > Provisioning > Remote Sources.
+   Expand your assigned source first. Reuse it if it exists and the task
+   allows it.
+2. For a new one, right-click Remote Sources > New Remote Source. Use
+   the assigned values. The exercise settings are below.
+
+Name = RemoteSource_XXX
+Adapter Name = FileAdapter
+Location = agent
+Agent = assigned connected lab agent
+Root directory = /GBI_dataset
+Directory for file format definitions = /GBI_dataset
+Credentials mode = Technical User
+Access token = enter the lab value directly in SAP and press Enter. Keep
+it out of your notes.
+
+3. Save > Refresh > expand your source. Right-click each file > New
+   Virtual Table. Choose GBI_XXX as the target schema, enter the virtual
+   name and click OK. Example names follow.
+
+Customer.csv   > VT_Customer_XXX.csv
+Product.csv    > VT_Product_XXX.csv
+Salesdata.csv  > VT_Salesdata_XXX.csv
+
+Some editions say Sales.csv. Use the actual file shown by your source.
+If virtual tables already exist, record the exact names displayed,
+including case.
+
+4. Catalog > GBI_XXX > Tables > Refresh. Right-click each virtual table
+   > Open Content. Show real business fields and readable rows from all
+   three. An existing icon alone does not confirm connectivity.
+
+
+#M5T2  Load three tables using flowgraphs
+
+Move the three CSVs into the physical tables and verify execution.
+
+Before you begin, open the virtual inputs. Run the SQL at COUNTS. Choose
+approved empty physical tables from M1T4. If they already contain demo
+data, use separate approved targets. Leave Truncate Table off. Never
+choose a remote CSV as the sink.
+
+A. Build CustomerFlow
+
+1. Editor > Content > gbi-student-XXX. Right-click > New > Flow Graph >
+   CustomerFlow > Create.
+2. Properties at the upper left > Target Schema = GBI_XXX > confirm.
+3. Under General drag Data Source onto the canvas. Choose your virtual
+   Customer CSV. Drag Data Sink to the right. Choose the local
+   CUSTOMER_ATTR_XXX.
+4. Connect the source output to the sink input. Double-click the sink.
+   Open Mapping. If all you see is the header, drag the bottom divider
+   up.
+5. Drag the circle beside each source field to the matching target.
+   Ignore file metadata such as PATH, NAME, ROWNUMBER, ERROR and
+   PARTITION. Source labels may vary.
+
+Seven customer mappings
+CustomerNumber     > CUSTOMER_NUMBER
+CustomerName       > CUSTOMER_NAME
+City               > CITY
+ValidTo            > VALID_TO
+ValidFrom          > VALID_FROM
+SalesOrganisation  > SALES_ORGANIZATION
+Country            > COUNTRY
+
+Check City carefully. Connecting City to VALID_TO was an earlier
+mistake. A line between the boxes alone is insufficient. For an empty
+attribute mapping error, reopen the sink and check every target row.
+
+B. Repeat in a new graph called ProductFlow
+
+Source = virtual Product CSV
+Sink = product_attr_XXX
+Target Schema = GBI_XXX
+
+Eight product mappings
+Product          > PRODUCT
+ProductName      > PRODUCT_NAME
+ProductCategory  > PRODUCT_CATEGORY
+Division         > DIVISION
+InternalPrice    > INTERNAL_PRICE
+Price            > PRICE
+Color            > COLOR
+ProductGroup     > PRODUCT_GROUP
+
+C. Repeat in a new graph called SalesFlow
+
+Source = virtual Salesdata CSV
+Sink = sales_attr_XXX
+Target Schema = GBI_XXX
+
+Twelve sales mappings
+Year             > YEAR
+Month            > MONTH
+Day              > DAY
+CustomerNumber   > CUSTOMER_NUMBER
+OrderNumber      > ORDER_NUMBER
+OrderItem        > ORDER_ITEM
+Product          > PRODUCT
+SalesQuantity    > SALES_QUANTITY
+UnitOfMeasure    > UNIT_OF_MEASURE
+Revenue          > REVENUE
+Currency         > CURRENCY
+Discount         > DISCOUNT
+
+Keep DAY here. Only the M3 sales projection leaves it out.
+
+D. Execute and verify EACH graph
+
+1. Open the sink. Check physical target, Insert and Truncate off. Back >
+   Save. Read the activation log.
+2. Select the graph > Execute / Run. Open the monitoring console.
+   Refresh until the latest execution finishes. Record status and
+   processed records.
+3. Catalog > GBI_XXX > Tables > Refresh > Open Content on the physical
+   target. Compare a row against the CSV. Run COUNTS again after the
+   loads.
+4. Show all three mappings, successful runs and matching target
+   contents. Saving validates the design. Running moves the data. If a
+   run stopped partway, inspect the target before trying again.
+
+
+#M5T3  Geocode the customers
+
+Run an ETL task that converts customer addresses to coordinates and
+preserves the customer number.
+
+Node order
+Data Source > Filter > Geocode > Data Sink
+
+1. In Catalog > GBI_XXX > Tables look for CUSTOMER_GPS_XXX. Open
+   Definition if it exists. Keep the actual column names. Some versions
+   also have latitude and longitude as separate DOUBLE columns.
+
+Only if the GPS table is missing and the point layout is required, use
+this in SQL Console.
+
+CREATE COLUMN TABLE "GBI_XXX"."CUSTOMER_GPS_XXX" (
+  "ADDR_LATITUDE_LONGITUDE" ST_POINT(4326) CS_POINT,
+  "CustomerNumber" NVARCHAR(10)
+);
+
+2. Editor > student package > New > Flow Graph. Name it
+   customer_geocoding_XXX. Properties > Target Schema = GBI_XXX.
+3. Drag General > Data Source. Pick the verified virtual Customer CSV.
+   Confirm it contains the number, city, country and ValidTo.
+4. Drag Filter and connect the source to it. Double-click Filter >
+   Filter Node > Load Elements & Functions. In Function > Date Functions
+   add DAYS_BETWEEN. Use CURRENT_UTCDATE first. Drag ValidTo from
+   Elements > Filter1_Input into the second slot. Add > 0. Keep the
+   field reference inserted by your editor.
+
+DAYS_BETWEEN(CURRENT_UTCDATE, "ValidTo") > 0
+
+This keeps records expiring after today. M3 uses a specific open-ended
+date. Check that the filter output still includes the ID and address.
+Click Back.
+
+5. Data Provisioning > Geocode. Drag the node to the right and connect
+   Filter to Geocode. Check the wizard's city and country mappings >
+   Finish.
+6. Double-click Geocode. Drag CustomerNumber from the input onto the
+   Geocode1 output root. Confirm it appears, then Back. This is how the
+   customer ID survives the transformation.
+7. Add General > Data Sink. Select your physical CUSTOMER_GPS_XXX.
+   Connect Geocode to it. Open Mapping.
+
+ADDR_LATITUDE_LONGITUDE > the ST_POINT column
+CustomerNumber > the customer ID column
+If extra numeric fields exist, map latitude to latitude and longitude to
+longitude separately.
+
+8. Node Details > General. Check the target schema, Insert writer and
+   Truncate off. Use an approved empty target. Back > Save > check
+   activation > Run.
+9. Open Data Provisioning > Design Time Object Monitor. Choose the task
+   and refresh Task Monitor until finished. Show the latest status and
+   row count.
+10. Catalog > CUSTOMER_GPS_XXX > Open Content. Show a customer ID with
+   coordinates. For the exact point layout above, run these separately.
+   If your existing table uses different names, adjust them first.
+
+X is longitude. Y is latitude.
+
+SELECT TOP 10 "CustomerNumber",
+  "ADDR_LATITUDE_LONGITUDE".ST_X() AS "LONGITUDE",
+  "ADDR_LATITUDE_LONGITUDE".ST_Y() AS "LATITUDE"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX";
+
+Count rows missing an ID or location.
+
+SELECT COUNT(*) AS "INCOMPLETE_ROWS"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX"
+WHERE "CustomerNumber" IS NULL
+   OR "ADDR_LATITUDE_LONGITUDE" IS NULL;
+
+A zero missing count is useful only if the table actually contains rows.
+If the ID is absent, revisit Geocode1. For missing points check address
+fields and geocoding resources.
+
+
+#AGENT  If the DP Agent is unavailable
+
+1. Open one virtual CSV in Catalog. Read the newest error. If it says
+   the agent is unavailable, show that message to the examiner. Ask the
+   lab staff to check the assigned agent.
+2. Show the settings with credentials hidden. Show virtual definitions,
+   node order, mappings and physical tables. A successful remote read
+   and the dependent CSV loads need the connection restored.
+3. For M1 and M3 use populated local tables if allowed. If empty, see
+   DEMO for an approved practice alternative. A local copy is separate
+   from M5 execution. Avoid reloading or truncating existing work.
+4. Describe what you actually completed. For example, "The virtual table
+   exists. Open Content reports that the agent is unavailable. I can
+   show the mapping, but I could not verify a new CSV load."
+
+The two local alternatives below are practice designs. They have not
+been verified on this lab server. Use only with examiner approval.
+For a local SQL copy without graphs, go to DEMO instead.
+
+
+#LOCALFLOW  Three local flowgraphs, if permitted
+
+For the original CSV assignment, use the virtual sources once they
+work again. While blocked you may still inspect an existing graph
+and its mappings if the editor has the metadata. For a local demo,
+build separate graphs using the physical GBI_DEMO tables below.
+
+A. Choose empty sinks
+
+If your M1 tables are empty and approved, use them. If already full,
+create three new files using the M1T4 definitions in your package.
+Choose unused filenames such as CUSTOMER_LOCAL_XXX.hdbtable,
+PRODUCT_LOCAL_XXX.hdbtable and SALES_LOCAL_XXX.hdbtable. Save and
+activate. In COUNTS substitute the new names in the quoted targets.
+Confirm all three counts are zero. Leave Truncate Table unchecked.
+
+B. Build CustomerFlow_Local_XXX
+
+1. Editor > Content > gbi-student-XXX > New > Flow Graph.
+   Name the graph CustomerFlow_Local_XXX and click Create.
+2. Properties > Target Schema = GBI_XXX. Confirm.
+3. General > drag Data Source to the canvas. Select the local
+   GBI_DEMO.GBI_DEMO_CUSTOMER table. Check the schema.
+4. Drag Data Sink to the right. Select your empty physical customer
+   target under GBI_XXX. Never use a shared table or CSV as the sink.
+5. Connect source output to sink input. Double-click the sink >
+   Mapping. Drag the lower divider up if the grid is hidden.
+6. Map the fields below. Drag from the small circle beside each
+   source column to its destination. Check any automatic mapping.
+
+Customer, 7 fields
+CUSTOMER_NUMBER     > CUSTOMER_NUMBER
+CUSTOMER_NAME       > CUSTOMER_NAME
+CITY                > CITY
+VALID_TO            > VALID_TO
+VALID_FROM          > VALID_FROM
+SALES_ORGANISATION  > SALES_ORGANIZATION
+COUNTRY             > COUNTRY
+
+C. Repeat in two separate graphs
+
+ProductFlow_Local_XXX
+Source = GBI_DEMO.GBI_DEMO_PRODUCT
+Sink = your empty product table
+Map all 8 fields to the same names on the right.
+PRODUCT, PRODUCT_NAME, PRODUCT_CATEGORY, DIVISION,
+INTERNAL_PRICE, PRICE, COLOR, PRODUCT_GROUP.
+
+SalesFlow_Local_XXX
+Source = GBI_DEMO.GBI_DEMO_SALES
+Sink = your empty sales table
+Map all 12 fields to the same names on the right.
+YEAR, MONTH, DAY, CUSTOMER_NUMBER, ORDER_NUMBER, ORDER_ITEM,
+PRODUCT, SALES_QUANTITY, UNIT_OF_MEASURE, REVENUE, CURRENCY,
+DISCOUNT.
+
+D. Save, execute and check each graph
+
+1. Recheck Target Schema, physical sink, Insert mode and Truncate off.
+   Back > Save. Check activation in the latest log.
+2. Run / Execute once. Check Data Provisioning > Design Time Object
+   Monitor. Select the task and refresh Task Monitor. Look for the
+   latest run time, status and records processed.
+3. Refresh Catalog. Repeat COUNTS for the actual sinks. Compare with
+   the source counts and inspect a sample row in each target.
+4. If activation or execution fails, show the actual error. For an
+   empty mapping, reopen the sink and check all target fields. For
+   permission errors, ask the examiner about an approved source.
+   Check for partial loads before retrying.
+
+A successful local graph demonstrates mapping and loading. It still
+does not show a CSV read. Keep the original CSV graph separate.
+
+
+#LOCALGPS  Geocode local customer rows, if permitted
+
+The original exercise starts with a virtual customer CSV. A local
+customer table can supply the address fields for a separate test.
+The Geocode node, geographic reference data, runtime and permissions
+must also be available. If they are missing, show the design and the
+error. Do not present pre-existing GPS rows as a geocoding run.
+
+1. Catalog > GBI_XXX > Tables. Open the populated customer table.
+   Check CUSTOMER_NUMBER, CITY, COUNTRY and VALID_TO. Test the local
+   input in SQL Console. Adjust the name if you used a practice sink.
+
+SELECT TOP 10 "CUSTOMER_NUMBER", "CITY", "COUNTRY", "VALID_TO"
+FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+WHERE DAYS_BETWEEN(CURRENT_UTCDATE, "VALID_TO") > 0;
+
+2. Inspect CUSTOMER_GPS_XXX > Open Definition and Open Content.
+   Reuse only an approved empty target. If it is populated, use a
+   fresh approved name and update the queries below. If missing,
+   this is the minimal point layout for the exercise.
+
+CREATE COLUMN TABLE "GBI_XXX"."CUSTOMER_GPS_XXX" (
+  "ADDR_LATITUDE_LONGITUDE" ST_POINT(4326) CS_POINT,
+  "CustomerNumber" NVARCHAR(10)
+);
+
+3. In your package choose New > Flow Graph > Geocode_Local_XXX.
+   Properties > Target Schema = GBI_XXX. Connect these nodes in order.
+
+   Data Source > Filter > Geocode > Data Sink
+
+4. General > Data Source. Select the populated local customer table
+   from step 1. Add Filter. Connect it and double-click Filter >
+   Load Elements & Functions > Date Functions > DAYS_BETWEEN.
+   Drag VALID_TO from the input. Use the reference the editor inserts.
+   Enter this expression in the Filter node, without a semicolon.
+
+DAYS_BETWEEN(CURRENT_UTCDATE, "VALID_TO") > 0
+
+   The CSV version may use ValidTo. The local column is VALID_TO.
+   Keep the customer ID, city, country and available address fields
+   in the output. Preview if available. Only future expiry dates pass.
+
+5. Data Provisioning > Geocode. Connect Filter to Geocode. Check the
+   wizard maps CITY and COUNTRY correctly. Finish. Open Geocode and
+   drag CUSTOMER_NUMBER onto the output root so the ID passes through.
+6. Add Data Sink and choose the physical GPS table. Connect it.
+   Open Mapping and check the actual target names.
+
+   CUSTOMER_NUMBER         > CustomerNumber
+   ADDR_LATITUDE_LONGITUDE > ADDR_LATITUDE_LONGITUDE
+
+   For separate numeric columns map the corresponding latitude and
+   longitude outputs too. Verify the point type matches the target.
+7. Check Insert mode and Truncate off. Save, check activation, Run
+   once and inspect the latest execution in Task Monitor as in M5T2.
+8. Open the GPS table's contents. For the sample layout above, run
+   the following SQL checks separately. Adapt quoted column names to
+   the actual definition if needed.
+
+SELECT COUNT(*) FROM "GBI_XXX"."CUSTOMER_GPS_XXX";
+
+X is longitude. Y is latitude.
+
+SELECT TOP 10 "CustomerNumber",
+  "ADDR_LATITUDE_LONGITUDE".ST_X() AS "LONGITUDE",
+  "ADDR_LATITUDE_LONGITUDE".ST_Y() AS "LATITUDE"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX";
+
+Count rows missing an ID or location.
+
+SELECT COUNT(*) AS "INCOMPLETE_ROWS"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX"
+WHERE "CustomerNumber" IS NULL
+   OR "ADDR_LATITUDE_LONGITUDE" IS NULL;
+
+A zero missing count is useful only if the table actually contains rows.
+If the ID is absent, revisit Geocode1. For missing points check address
+fields and geocoding resources.
+
+
+LAST CHECK BEFORE SHOWING THE EXAMINER
+
+M1  Correct object, definition, rows, keys.
+M2  Inputs, Execute and highlighted Result.
+M3  OData rows, working button, activated views,
+    four SUM measures and checked totals.
+M4  Segmentation > function result, selected year and activated view.
+    Forecast > 60 months, seven settings, TIME 61 to 72.
+M5  Right source, physical sink, full mapping,
+    latest run status and actual destination rows.
+
+
+#PAGES  Optional references
+
+C means curriculum. The next number is the file number within that
+curriculum. Pages count the first PDF page as 1. You can practise
+directly from the steps above.
+
+M1T1  C2 03 Workbench, pp. 1-5.
+M1T2  C1 03 Data Modeling, pp. 1-2.
+M1T3  Same file, p. 3.
+M1T4  C1 06 Chapter 5, pp. 2-8.
+      C1 07 solution, pp. 1-13.
+
+M2T1  C6 01 Graphs, pp. 4-8.
+      Taxonomy warm-up, pp. 1-3.
+M2T2  C6 03 Graph Processing, pp. 1-3.
+M2T3  Same file, pp. 4-6.
+M2T4  Same file, pp. 7-9.
+
+M3T1  C2 06 OData, pp. 2-8.
+M3T2  C2 10 SAPUI5 Exercise 2, pp. 1-9.
+M3T3  C1 06 Chapter 5, pp. 9-16.
+      C1 07 solution, customer pp. 14-22,
+      product pp. 23-25, cube pp. 26-29.
+M3T4  C2 06 OData, pp. 9-12.
+
+M4T3  25NHOP715-SAP-forecasting.docx
+      Task 15, pp. 1-3 in the PDF copy.
+      P1 on p. 2, P2 on pp. 2-3, CALL on p. 3.
+M4T1 and T2 are on the module list. No verified page reference for
+segmentation. Follow the exam rules and any supplied code.
+
+M5T1  C1 06 pp. 5-6 and C1 07 pp. 7-8.
+M5T2  C1 06 pp. 7-8 and C1 07 pp. 9-13.
+M5T3  C1 08 Geocoding, pp. 1-12.
+      Table pp. 1-2, graph pp. 3-4,
+      filter pp. 5-7, Geocode pp. 8-9,
+      sink and Run pp. 9-10, proof pp. 11-12.
+
+Exact filenames for the page list
+
+Curriculum 1
+03_Introduction_to_SAP_HANA_Chapter_3_Data_Modeling_Exercise_en.pdf
+06_Introduction_to_SAP_HANA_Chapter_5_Case_Study_en.pdf
+07_Introduction_to_SAP_HANA_Chapter_5_Case_Study_Solution_en.pdf
+08_Introduction_to_SAP_HANA_Chapter_5_Geocoding_Exercise_(optional)_en.pdf
+
+Curriculum 2
+03_Native_Development_Chapter_01_Web-based_Develeopment_Workbench_Exercise_en.pdf
+06_Native_Development_Chapter_02_OData_in_SAP_HANA_Case_Study_en.pdf
+10_Native_Development_Chapter_03_SAPUI5_Exercise_#2_en.pdf
+
+Curriculum 6
+01_Introduction_to_Graph_Processing_Chapter_01_Introduction_to_Graphs_Exercise_en.pdf
+03_Introduction_to_Graph_Processing_Chapter_02_Graph_Processing_on_SAP_HANA_Exercise_en.pdf

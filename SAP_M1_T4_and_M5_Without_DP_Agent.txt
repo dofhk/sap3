@@ -1,0 +1,446 @@
+SAP HANA | M1 Task 4 and M5 with the DP Agent offline
+
+Choose the route before loading anything
+
+M1T4     Create the three physical tables if missing.
+CHECK    Check existing data before and after any load.
+SQL      M1 alternative. Copy local demo data directly.
+M5T1     Show the remote source and identify the blocked read.
+M5T2     Demonstrate three flowgraphs using local demo tables.
+M5T3     Try geocoding local customer data.
+SHOW     What to show the examiner.
+
+Use the local alternatives only if your instructor accepts them.
+You can do M1 with SQL alone. If you want to demonstrate M5 T2 with
+the SAME empty targets, skip the SQL inserts and load via the graphs
+instead. If M1 is already populated, use separate empty practice
+targets for the graphs. Never run both methods into populated tables.
+
+Local exercises still need a working HANA server. They remove the
+dependency on remote CSV reads. They cannot demonstrate a successful
+FileAdapter connection. The M5 alternatives below have not been run
+on this lab server. Permissions and installed components matter.
+
+Setup
+1. Replace XXX everywhere with your assigned student digits.
+2. Fiori > Curriculum 1 > SAP HANA Catalog > blue SQL icon.
+   Select one SQL statement through its semicolon. Click the green
+   Run triangle. Read the grid and the latest log line. First run
+
+SELECT CURRENT_SCHEMA FROM DUMMY;
+
+3. Confirm GBI_XXX. In Editor work in Content > gbi-student-XXX.
+   Only read the shared GBI_DEMO schema.
+4. Use the exact table names in Catalog. This example uses
+   CUSTOMER_ATTR_XXX, product_attr_XXX and sales_attr_XXX.
+   If yours are PRODUCT_ATTR_XXX and SALES_XXX, substitute those
+   names everywhere. Quoted identifiers are case-sensitive.
+
+#M1T4  Create customer, product and sales tables
+
+Create and load two master tables and one sales transaction table.
+Explain the keys.
+
+A. Create in Editor
+
+Check CURRENT_SCHEMA first. Right-click your own student package > New >
+File. Make each file separately. Paste the matching definition, save,
+then check activation in the bottom log. Skip files that already exist
+and have the right definition. These are .hdbtable files, so do not run
+them as SQL.
+
+File 1   CUSTOMER_ATTR_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "CUSTOMER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "CUSTOMER_NAME";
+   sqlType = NVARCHAR; length = 20; },
+  {name = "CITY";
+   sqlType = NVARCHAR; length = 35; },
+  {name = "VALID_TO";
+   sqlType = DATE; },
+  {name = "VALID_FROM";
+   sqlType = DATE; },
+  {name = "SALES_ORGANIZATION";
+   sqlType = NVARCHAR; length = 4; },
+  {name = "COUNTRY";
+   sqlType = NVARCHAR; length = 2; }
+];
+table.primaryKey.pkcolumns =
+  ["CUSTOMER_NUMBER", "VALID_TO"];
+
+Seven columns. The same customer may have multiple validity periods.
+CUSTOMER_NUMBER and VALID_TO together identify a version.
+
+File 2   product_attr_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "PRODUCT";
+   sqlType = NVARCHAR; length = 8; },
+  {name = "PRODUCT_NAME";
+   sqlType = NVARCHAR; length = 40; },
+  {name = "PRODUCT_CATEGORY";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "DIVISION";
+   sqlType = NVARCHAR; length = 2; },
+  {name = "INTERNAL_PRICE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "PRICE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "COLOR";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "PRODUCT_GROUP";
+   sqlType = NVARCHAR; length = 20; }
+];
+table.primaryKey.pkcolumns =
+  ["PRODUCT"];
+
+Eight columns. PRODUCT identifies one product.
+
+File 3   sales_attr_XXX.hdbtable
+
+table.schemaName = "GBI_XXX";
+table.tableType = COLUMNSTORE;
+table.columns = [
+  {name = "YEAR";
+   sqlType = INTEGER; },
+  {name = "MONTH";
+   sqlType = INTEGER; },
+  {name = "DAY";
+   sqlType = INTEGER; },
+  {name = "CUSTOMER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "ORDER_NUMBER";
+   sqlType = NVARCHAR; length = 10; },
+  {name = "ORDER_ITEM";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "PRODUCT";
+   sqlType = NVARCHAR; length = 8; },
+  {name = "SALES_QUANTITY";
+   sqlType = INTEGER; },
+  {name = "UNIT_OF_MEASURE";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "REVENUE";
+   sqlType = DECIMAL; precision = 17; scale = 2; },
+  {name = "CURRENCY";
+   sqlType = NVARCHAR; length = 3; },
+  {name = "DISCOUNT";
+   sqlType = DECIMAL; precision = 17; scale = 2; }
+];
+table.primaryKey.pkcolumns =
+  ["ORDER_NUMBER", "ORDER_ITEM"];
+
+Twelve columns. ORDER_NUMBER identifies the order and ORDER_ITEM
+identifies a line within it. Keep DAY here.
+
+B. Verify in Catalog
+
+Refresh GBI_XXX > Tables. Look for the package prefix gbi-student-XXX::
+before each table. Open Definition to check the keys. Open Content to
+see rows. Creating a table leaves it empty until data is loaded.
+
+#CHECK  Count the three physical tables in SQL Console
+
+SELECT 'Customer' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+UNION ALL
+SELECT 'Product' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+UNION ALL
+SELECT 'Sales' AS "Table", COUNT(*) AS "Records"
+FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX";
+
+If a table name is invalid, copy its exact name from Catalog.
+If a count is positive, inspect Open Content before doing anything
+else. The sample demo copy had 42 customer versions, 105 products
+and 48,384 sales lines. Counts can vary with the data version.
+
+Optional comparison with the sources, also in SQL Console
+
+SELECT 'Customer' AS "Source", COUNT(*) AS "Rows"
+FROM "GBI_DEMO"."GBI_DEMO_CUSTOMER"
+UNION ALL
+SELECT 'Product', COUNT(*) FROM "GBI_DEMO"."GBI_DEMO_PRODUCT"
+UNION ALL
+SELECT 'Sales', COUNT(*) FROM "GBI_DEMO"."GBI_DEMO_SALES";
+
+
+#SQL  M1 alternative using local data
+
+No remote source, virtual table or flowgraph is needed for this route.
+Only run an INSERT for an empty, approved target. The WHERE NOT EXISTS
+check skips a table that already contains even one row. It cannot
+repair a partial load. Use the explicit column lists below so that
+the mapping is clear. Run one statement at a time.
+
+Customer. Notice the source uses SALES_ORGANISATION with S and the
+target uses SALES_ORGANIZATION with Z.
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+("CUSTOMER_NUMBER", "CUSTOMER_NAME", "CITY", "VALID_TO",
+ "VALID_FROM", "SALES_ORGANIZATION", "COUNTRY")
+SELECT "CUSTOMER_NUMBER", "CUSTOMER_NAME", "CITY", "VALID_TO",
+ "VALID_FROM", "SALES_ORGANISATION", "COUNTRY"
+FROM "GBI_DEMO"."GBI_DEMO_CUSTOMER"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+);
+
+Product
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+("PRODUCT", "PRODUCT_NAME", "PRODUCT_CATEGORY", "DIVISION",
+ "INTERNAL_PRICE", "PRICE", "COLOR", "PRODUCT_GROUP")
+SELECT "PRODUCT", "PRODUCT_NAME", "PRODUCT_CATEGORY", "DIVISION",
+ "INTERNAL_PRICE", "PRICE", "COLOR", "PRODUCT_GROUP"
+FROM "GBI_DEMO"."GBI_DEMO_PRODUCT"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::product_attr_XXX"
+);
+
+Sales
+
+INSERT INTO "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+("YEAR", "MONTH", "DAY", "CUSTOMER_NUMBER",
+ "ORDER_NUMBER", "ORDER_ITEM", "PRODUCT", "SALES_QUANTITY",
+ "UNIT_OF_MEASURE", "REVENUE", "CURRENCY", "DISCOUNT")
+SELECT "YEAR", "MONTH", "DAY", "CUSTOMER_NUMBER",
+ "ORDER_NUMBER", "ORDER_ITEM", "PRODUCT", "SALES_QUANTITY",
+ "UNIT_OF_MEASURE", "REVENUE", "CURRENCY", "DISCOUNT"
+FROM "GBI_DEMO"."GBI_DEMO_SALES"
+WHERE NOT EXISTS (
+  SELECT 1 FROM "GBI_XXX"."gbi-student-XXX::sales_attr_XXX"
+);
+
+After loading, repeat #CHECK. Refresh Catalog > GBI_XXX > Tables.
+Open Definition to show the keys and Open Content to show records.
+Check one customer's dates and city, one product's price and one
+sales line's order number, quantity and revenue. If using these
+tables for M3, select the same populated sources in Projection_1.
+
+For an M1 question asking only for populated tables, this gives you
+the data. If asked how you loaded it, explain the local INSERT SELECT.
+
+
+#M5T1  Remote source and virtual tables
+
+1. Catalog > Provisioning > Remote Sources. Expand the assigned source.
+   If it exists, inspect it. Leave shared settings unchanged.
+2. If a new source is required and creation is available, right-click
+   Remote Sources > New Remote Source. Use the assigned lab values.
+
+   Name                RemoteSource_XXX
+   Adapter             FileAdapter
+   Location            agent
+   Agent               assigned lab agent
+   Root directory      /GBI_dataset
+   Format directory    /GBI_dataset
+   Credentials mode    Technical User
+
+   Enter the lab token only in SAP. Keep it out of screenshots.
+   Save and refresh. An offline agent may block saving or browsing.
+3. If files are visible and the operation works, right-click a CSV >
+   New Virtual Table. Choose GBI_XXX and the assigned table name.
+   Example names follow.
+
+   Customer.csv    > VT_Customer_XXX.csv
+   Product.csv     > VT_Product_XXX.csv
+   Salesdata.csv   > VT_Salesdata_XXX.csv
+
+   Use Sales.csv if that is the file shown. Reuse existing virtual
+   objects when possible. Their exact names may differ.
+4. In Catalog > GBI_XXX > Tables, right-click the virtual customer
+   table > Open Content. Read the latest message. Repeat for the
+   other two if available.
+
+If the assigned agent is unavailable, show the step that failed.
+The saved definition alone cannot prove a remote read. Ask the lab
+staff to check the connection. No local SQL query can demonstrate
+a successful read from those remote CSVs while the agent is down.
+
+
+#M5T2  Three local flowgraphs, if permitted
+
+For the original CSV assignment, use the virtual sources once they
+work again. While blocked you may still inspect an existing graph
+and its mappings if the editor has the metadata. For a local demo,
+build separate graphs using the physical GBI_DEMO tables below.
+
+A. Choose empty sinks
+
+If your M1 tables are empty and approved, use them. If already full,
+create three new files using the #M1T4 definitions in your package.
+Choose unused filenames such as CUSTOMER_LOCAL_XXX.hdbtable,
+PRODUCT_LOCAL_XXX.hdbtable and SALES_LOCAL_XXX.hdbtable. Save and
+activate. In #CHECK substitute the new names in the quoted targets.
+Confirm all three counts are zero. Leave Truncate Table unchecked.
+
+B. Build CustomerFlow_Local_XXX
+
+1. Editor > Content > gbi-student-XXX > New > Flow Graph.
+   Name the graph CustomerFlow_Local_XXX and click Create.
+2. Properties > Target Schema = GBI_XXX. Confirm.
+3. General > drag Data Source to the canvas. Select the local
+   GBI_DEMO.GBI_DEMO_CUSTOMER table. Check the schema.
+4. Drag Data Sink to the right. Select your empty physical customer
+   target under GBI_XXX. Never use a shared table or CSV as the sink.
+5. Connect source output to sink input. Double-click the sink >
+   Mapping. Drag the lower divider up if the grid is hidden.
+6. Map the fields below. Drag from the small circle beside each
+   source column to its destination. Check any automatic mapping.
+
+Customer, 7 fields
+CUSTOMER_NUMBER     > CUSTOMER_NUMBER
+CUSTOMER_NAME       > CUSTOMER_NAME
+CITY                > CITY
+VALID_TO            > VALID_TO
+VALID_FROM          > VALID_FROM
+SALES_ORGANISATION  > SALES_ORGANIZATION
+COUNTRY             > COUNTRY
+
+C. Repeat in two separate graphs
+
+ProductFlow_Local_XXX
+Source = GBI_DEMO.GBI_DEMO_PRODUCT
+Sink = your empty product table
+Map all 8 fields to the same names on the right.
+PRODUCT, PRODUCT_NAME, PRODUCT_CATEGORY, DIVISION,
+INTERNAL_PRICE, PRICE, COLOR, PRODUCT_GROUP.
+
+SalesFlow_Local_XXX
+Source = GBI_DEMO.GBI_DEMO_SALES
+Sink = your empty sales table
+Map all 12 fields to the same names on the right.
+YEAR, MONTH, DAY, CUSTOMER_NUMBER, ORDER_NUMBER, ORDER_ITEM,
+PRODUCT, SALES_QUANTITY, UNIT_OF_MEASURE, REVENUE, CURRENCY,
+DISCOUNT.
+
+D. Save, execute and check each graph
+
+1. Recheck Target Schema, physical sink, Insert mode and Truncate off.
+   Back > Save. Check activation in the latest log.
+2. Run / Execute once. Check Data Provisioning > Design Time Object
+   Monitor. Select the task and refresh Task Monitor. Look for the
+   latest run time, status and records processed.
+3. Refresh Catalog. Repeat #CHECK for the actual sinks. Compare with
+   the source counts and inspect a sample row in each target.
+4. If activation or execution fails, show the actual error. For an
+   empty mapping, reopen the sink and check all target fields. For
+   permission errors, ask the examiner about an approved source.
+   Check for partial loads before retrying.
+
+A successful local graph demonstrates mapping and loading. It still
+does not show a CSV read. Keep the original CSV graph separate.
+
+
+#M5T3  Geocode local customer rows, if permitted
+
+The original exercise starts with a virtual customer CSV. A local
+customer table can supply the address fields for a separate test.
+The Geocode node, geographic reference data, runtime and permissions
+must also be available. If they are missing, show the design and the
+error. Do not present pre-existing GPS rows as a geocoding run.
+
+1. Catalog > GBI_XXX > Tables. Open the populated customer table.
+   Check CUSTOMER_NUMBER, CITY, COUNTRY and VALID_TO. Test the local
+   input in SQL Console. Adjust the name if you used a practice sink.
+
+SELECT TOP 10 "CUSTOMER_NUMBER", "CITY", "COUNTRY", "VALID_TO"
+FROM "GBI_XXX"."gbi-student-XXX::CUSTOMER_ATTR_XXX"
+WHERE DAYS_BETWEEN(CURRENT_UTCDATE, "VALID_TO") > 0;
+
+2. Inspect CUSTOMER_GPS_XXX > Open Definition and Open Content.
+   Reuse only an approved empty target. If it is populated, use a
+   fresh approved name and update the queries below. If missing,
+   this is the minimal point layout for the exercise.
+
+CREATE COLUMN TABLE "GBI_XXX"."CUSTOMER_GPS_XXX" (
+  "ADDR_LATITUDE_LONGITUDE" ST_POINT(4326) CS_POINT,
+  "CustomerNumber" NVARCHAR(10)
+);
+
+3. In your package choose New > Flow Graph > Geocode_Local_XXX.
+   Properties > Target Schema = GBI_XXX. Connect these nodes in order.
+
+   Data Source > Filter > Geocode > Data Sink
+
+4. General > Data Source. Select the populated local customer table
+   from step 1. Add Filter. Connect it and double-click Filter >
+   Load Elements & Functions > Date Functions > DAYS_BETWEEN.
+   Drag VALID_TO from the input. Use the reference the editor inserts.
+   Enter this expression in the Filter node, without a semicolon.
+
+DAYS_BETWEEN(CURRENT_UTCDATE, "VALID_TO") > 0
+
+   The CSV version may use ValidTo. The local column is VALID_TO.
+   Keep the customer ID, city, country and available address fields
+   in the output. Preview if available. Only future expiry dates pass.
+
+5. Data Provisioning > Geocode. Connect Filter to Geocode. Check the
+   wizard maps CITY and COUNTRY correctly. Finish. Open Geocode and
+   drag CUSTOMER_NUMBER onto the output root so the ID passes through.
+6. Add Data Sink and choose the physical GPS table. Connect it.
+   Open Mapping and check the actual target names.
+
+   CUSTOMER_NUMBER         > CustomerNumber
+   ADDR_LATITUDE_LONGITUDE > ADDR_LATITUDE_LONGITUDE
+
+   For separate numeric columns map the corresponding latitude and
+   longitude outputs too. Verify the point type matches the target.
+7. Check Insert mode and Truncate off. Save, check activation, Run
+   once and inspect the latest execution in Task Monitor as in M5T2.
+8. Open the GPS table's contents. For the sample layout above, run
+   the following SQL checks separately. Adapt quoted column names to
+   the actual definition if needed.
+
+SELECT COUNT(*) FROM "GBI_XXX"."CUSTOMER_GPS_XXX";
+
+X is longitude. Y is latitude.
+
+SELECT TOP 10 "CustomerNumber",
+  "ADDR_LATITUDE_LONGITUDE".ST_X() AS "LONGITUDE",
+  "ADDR_LATITUDE_LONGITUDE".ST_Y() AS "LATITUDE"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX";
+
+Count rows missing an ID or location.
+
+SELECT COUNT(*) AS "INCOMPLETE_ROWS"
+FROM "GBI_XXX"."CUSTOMER_GPS_XXX"
+WHERE "CustomerNumber" IS NULL
+   OR "ADDR_LATITUDE_LONGITUDE" IS NULL;
+
+A zero missing count is useful only if the table actually contains rows.
+If the ID is absent, revisit Geocode1. For missing points check address
+fields and geocoding resources.
+
+
+#SHOW  What to demonstrate
+
+M1   Three table definitions, actual counts and sample rows.
+     State whether you used local SQL or a graph.
+M5T1 Remote source definition and the actual virtual table result
+     or connection error. Hide credentials.
+M5T2 Source and sink names, mappings, latest status and row counts.
+     Identify the source as CSV or local demo.
+M5T3 Filter, Geocode input, ID passed through, point mapping and
+     coordinates from a successful run, or the failed step.
+
+If asked about the outage, describe only what happened. For example,
+"Open Content reported that the assigned agent was unavailable. I used
+local demo tables for the permitted parts. The remote CSV read is
+still unverified."
+
+Course references for the original procedure
+Curriculum 1, Chapter 5 case study 06, pages 2-8.
+Solution 07, pages 1-6 for tables, 7-8 for the remote setup and
+9-13 for the three loads. Geocoding exercise 08, pages 1-12.
+The local alternatives are supplemental practice.
+
+SAP background on flowgraphs and geocoding
+https://help.sap.com/docs/SUPPORT_CONTENT/hanasdi/4800187757.html
+https://help.sap.com/docs/PRODUCT_ID/71c4a6e6b4dc4a5ab3e17bb1d7e98104/a8d23f27bd0a42abb6b8fa1dc04fd212.html
